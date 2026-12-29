@@ -46,6 +46,8 @@ export type ProductImage = {
   alt: string | null
   sort_order: number
   is_primary: boolean
+  /** Changes when the file is replaced; null when the file is not in the products folder. */
+  version?: number | null
   variant_id?: number | null
 }
 

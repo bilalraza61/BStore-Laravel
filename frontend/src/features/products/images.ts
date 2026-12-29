@@ -1,4 +1,5 @@
-import { BASE_URL } from '../../lib/api/client'
+import { BASE_URL, siteOrigin } from '../../lib/api/client'
+import type { ProductImage } from '../../types/api'
 
 /**
  * Product artwork lives in one place: the backend's public folder, which is where
@@ -8,7 +9,31 @@ import { BASE_URL } from '../../lib/api/client'
  * works - in that deployment the SPA and the API share an origin, so the current
  * origin is already the right answer.
  */
-const mediaOrigin = () => new URL(BASE_URL, window.location.origin).origin
+const mediaOrigin = () => new URL(BASE_URL, siteOrigin()).origin
+
+/** The backend's address for a picture, with its version so a replaced file is fetched again. */
+export const productImageUrl = (image: ProductImage) =>
+  image.version ? `${image.path}?v=${image.version}` : image.path
+
+/** Widths of the smaller copies the backend keeps in products/sizes/<width>/ (CommittedImage::WIDTHS). */
+const COPY_WIDTHS = [320, 480, 640, 960]
+
+/** srcset for a picture in the backend's products folder, or undefined for any other address. */
+export const imageSrcSet = (src: string): string | undefined => {
+  let url: URL
+  try {
+    url = new URL(src)
+  } catch {
+    return undefined
+  }
+  const file = /^\/products\/([^/]+\.webp)$/.exec(url.pathname)?.[1]
+  if (!file || url.origin !== mediaOrigin()) return undefined
+  return [
+    ...COPY_WIDTHS.map((width) => `${url.origin}/products/sizes/${width}/${file}${url.search} ${width}w`),
+    // Uploads are stored at up to 1400 pixels (CommittedImage::MAX_EDGE).
+    `${src} 1400w`,
+  ].join(', ')
+}
 
 export const imagePath = (key: ProductImageKey) => `${mediaOrigin()}/products/${key}.webp`
 

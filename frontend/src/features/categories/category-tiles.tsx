@@ -81,6 +81,7 @@ export function CategoryTiles({ tiles, fallback }: { tiles: Tile[]; fallback?: R
               <RemoteImage
                 src={tile.imageSources ?? []}
                 alt={tile.label}
+                sizes="80px"
                 className="size-full object-contain p-2"
                 fallback={tile.fallback ?? fallback ?? <DefaultGlyph />}
               />

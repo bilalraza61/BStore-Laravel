@@ -1,4 +1,4 @@
-import { BASE_URL } from './api/client'
+import { BASE_URL, siteOrigin } from './api/client'
 
 /**
  * The admin panel is server-rendered by the Laravel backend, not by this app.
@@ -8,4 +8,4 @@ import { BASE_URL } from './api/client'
  * the panel is served from a different host or behind an extra path prefix.
  */
 export const ADMIN_PANEL_URL =
-  import.meta.env.VITE_ADMIN_PANEL_URL ?? `${new URL(BASE_URL, window.location.origin).origin}/admin`
+  import.meta.env.VITE_ADMIN_PANEL_URL ?? `${new URL(BASE_URL, siteOrigin()).origin}/admin`

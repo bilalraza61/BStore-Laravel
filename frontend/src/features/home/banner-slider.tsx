@@ -2,23 +2,45 @@ import { ArrowRight, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { RemoteImage } from '../../components/ui/remote-image'
-import { imagePath } from '../products/images'
+import { imagePath, imageSrcSet } from '../products/images'
 import { BANNERS } from './banners'
 
 const INTERVAL_MS = 5500
+const PHONE_SIZES = '40vw'
+const MAIN_SIZES = '(min-width: 1024px) 256px, 160px'
+
+/** Asks for the first slide's picture from <head>, before the page is laid out and the rest start loading. */
+function FirstPicture() {
+  const phone = imagePath(BANNERS[0].phone ?? BANNERS[0].images[0])
+  const main = imagePath(BANNERS[0].images[0])
+  return (
+    <>
+      <link rel="preload" as="image" href={phone} imageSrcSet={imageSrcSet(phone)} imageSizes={PHONE_SIZES} media="(max-width: 639.98px)" fetchPriority="high" />
+      <link rel="preload" as="image" href={main} imageSrcSet={imageSrcSet(main)} imageSizes={MAIN_SIZES} media="(min-width: 640px)" fetchPriority="high" />
+    </>
+  )
+}
 
 export function BannerSlider() {
   const [index, setIndex] = useState(0)
   const [paused, setPaused] = useState(false)
   const [touchStart, setTouchStart] = useState<number | null>(null)
   const count = BANNERS.length
+  // The other slides wait for the first picture, so they do not compete with it.
+  const [showAll, setShowAll] = useState(false)
 
-  const go = useCallback((next: number) => setIndex((next + count) % count), [count])
+  const go = useCallback((next: number) => {
+    setShowAll(true)
+    setIndex((next + count) % count)
+  }, [count])
 
   useEffect(() => {
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     if (paused || reduced || count < 2) return
-    const timer = window.setInterval(() => setIndex((current) => (current + 1) % count), INTERVAL_MS)
+    const timer = window.setInterval(() => {
+      setShowAll(true)
+      setIndex((current) => (current + 1) % count)
+    }, INTERVAL_MS)
     return () => window.clearInterval(timer)
   }, [paused, count])
 
@@ -40,10 +62,12 @@ export function BannerSlider() {
         go(delta > 0 ? index - 1 : index + 1)
       }}
     >
+      <FirstPicture />
       <div className="relative overflow-hidden rounded-2xl shadow-[var(--shadow-lg)] sm:rounded-3xl">
         <div className="grid min-h-[18rem] sm:min-h-[22rem] lg:min-h-[26rem]">
           {BANNERS.map((banner, position) => {
             const active = position === index
+            const first = position === 0
             return (
               <div
                 key={banner.id}
@@ -91,11 +115,16 @@ export function BannerSlider() {
                       className="absolute start-1/2 top-1/2 size-32 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/15 blur-2xl min-[400px]:size-40"
                       aria-hidden
                     />
-                    <RemoteImage
-                      src={[imagePath(banner.phone ?? banner.images[0])]}
-                      alt=""
-                      className="relative size-full object-contain p-1 drop-shadow-[0_22px_26px_rgba(0,0,0,0.35)]"
-                    />
+                    {first || showAll ? (
+                      <RemoteImage
+                        src={[imagePath(banner.phone ?? banner.images[0])]}
+                        alt=""
+                        sizes={PHONE_SIZES}
+                        priority={first ? 'if-visible' : undefined}
+                        onLoaded={() => setShowAll(true)}
+                        className="relative size-full object-contain p-1 drop-shadow-[0_22px_26px_rgba(0,0,0,0.35)]"
+                      />
+                    ) : null}
                   </div>
                   {/* From sm up this is the composition the store has always shipped:
                       the group centred in the second column, largest shot first, the
@@ -108,11 +137,14 @@ export function BannerSlider() {
                       className="absolute start-1/2 top-1/2 size-56 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/15 blur-2xl lg:size-72"
                       aria-hidden
                     />
-                    {banner.images.map((key, imageIndex) => (
+                    {(first || showAll ? banner.images : []).map((key, imageIndex) => (
                       <RemoteImage
                         key={key}
                         src={[imagePath(key)]}
                         alt=""
+                        sizes={imageIndex === 0 ? MAIN_SIZES : '(min-width: 1024px) 160px, 112px'}
+                        priority={first && imageIndex === 0 ? 'if-visible' : undefined}
+                        onLoaded={() => setShowAll(true)}
                         className={`relative object-contain drop-shadow-[0_22px_26px_rgba(0,0,0,0.35)] ${
                           imageIndex === 0
                             ? 'size-40 lg:size-64'
@@ -147,7 +179,7 @@ export function BannerSlider() {
             >
               <ChevronRight className="size-5" />
             </button>
-            <div className="absolute inset-x-0 bottom-3 flex justify-center gap-1">
+            <div className="absolute inset-x-0 bottom-3 flex justify-center">
               {BANNERS.map((banner, position) => (
                 <button
                   key={banner.id}
@@ -155,7 +187,7 @@ export function BannerSlider() {
                   aria-label={`Banner ${position + 1}`}
                   aria-current={position === index}
                   onClick={() => go(position)}
-                  className="grid h-6 place-items-center px-1"
+                  className="grid h-6 min-w-6 place-items-center px-2"
                 >
                   <span
                     className={`block h-2 rounded-full bg-white transition-all ${

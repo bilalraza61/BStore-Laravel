@@ -1,5 +1,7 @@
 import { Link } from 'react-router-dom'
 import { Mail, MessageSquare, Clock } from 'lucide-react'
+import { usePageMeta } from '../../hooks/use-page-meta'
+import { useIsPrerendered } from '../../lib/page-data'
 import { useSiteName } from './use-site-name'
 import { ContactForm } from './contact-form'
 
@@ -27,7 +29,13 @@ type Channel = {
  */
 export function ContactPage() {
   const siteName = useSiteName()
-  const email = supportEmail()
+  usePageMeta(
+    `Contact us | ${siteName}`,
+    `Contact ${siteName} about an order, a return or a product. Our support team answers every day, 9:00 to 21:00.`,
+  )
+  // The saved HTML does not know the domain it will be served from.
+  const prerendered = useIsPrerendered()
+  const email = prerendered ? null : supportEmail()
 
   const channels: Channel[] = [
     ...(email

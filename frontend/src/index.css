@@ -12,7 +12,7 @@
   --line-strong: #cfcfc6;
   --fg: #15151c;
   --fg-muted: #51515e;
-  --fg-subtle: #80808c;
+  --fg-subtle: #62626e;
 
   --brand: #4f46e5;
   --brand-hover: #4338ca;
@@ -53,7 +53,7 @@
   --line-strong: #3a3a4b;
   --fg: #f3f3f8;
   --fg-muted: #b0b0c0;
-  --fg-subtle: #7b7b8c;
+  --fg-subtle: #9a9aac;
 
   --brand: #8b8cff;
   --brand-hover: #a3a4ff;
@@ -86,7 +86,7 @@
 }
 
 @theme inline {
-  --font-sans: "Inter", ui-sans-serif, system-ui, "Vazirmatn", sans-serif;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
 
   --color-bg: var(--bg);
   --color-surface: var(--surface);

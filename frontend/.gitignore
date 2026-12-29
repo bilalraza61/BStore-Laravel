@@ -58,3 +58,8 @@ public/sitemap.xml
 *.njsproj
 *.sln
 *.sw?
+
+# sitesweep output
+sitesweep-results/
+sitesweep-baseline/
+sitesweep-aeo-check/

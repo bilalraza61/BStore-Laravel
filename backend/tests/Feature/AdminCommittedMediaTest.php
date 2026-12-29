@@ -7,6 +7,7 @@ use App\Http\Resources\ProductResource;
 use App\Models\Category;
 use App\Models\Product;
 use App\Models\User;
+use App\Support\CommittedImage;
 use GdImage;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -50,7 +51,7 @@ class AdminCommittedMediaTest extends TestCase
         // The panel picks the numbered names itself, so the exact paths a run produced are
         // not known in advance. Every file this suite creates carries the qoder- prefix, which
         // makes the sweep below safe and leaves nothing behind in a tracked directory.
-        foreach (['products', 'categories'] as $directory) {
+        foreach (['products', 'products/sizes/*', 'categories'] as $directory) {
             foreach (File::glob(public_path($directory) . '/qoder-*') as $path) {
                 File::delete($path);
             }
@@ -186,6 +187,35 @@ class AdminCommittedMediaTest extends TestCase
             ['/products/qoder-kit-2.webp', '/products/qoder-kit-3.webp'],
             $product->images()->orderBy('id')->pluck('path')->all(),
         );
+    }
+
+    public function test_an_upload_gets_smaller_copies_that_go_away_with_it(): void
+    {
+        $this->admin();
+
+        $product = Product::factory()->create(['slug' => 'qoder-sizes']);
+        $photo = UploadedFile::fake()->image('camera.png', 1200, 800);
+
+        $this->post(route('admin.products.media', $product), ['images' => [$photo]])
+            ->assertSessionHas('status');
+
+        $this->assertSame(1200, getimagesize($this->tracked('products/qoder-sizes.webp'))[0]);
+
+        foreach (CommittedImage::WIDTHS as $width) {
+            $copy = $this->tracked("products/sizes/{$width}/qoder-sizes.webp");
+            $this->assertSame([$width, (int) round(800 * $width / 1200)], array_slice(getimagesize($copy), 0, 2));
+        }
+
+        $image = $product->images()->firstOrFail();
+        $resource = (new ProductResource($product->load('images')))->resolve();
+        $this->assertSame(CommittedImage::version($image->path), $resource['images'][0]['version']);
+        $this->assertNotNull($resource['images'][0]['version']);
+
+        $this->post(route('admin.products.media', $product), ['remove_images' => [$image->id]]);
+
+        foreach (CommittedImage::WIDTHS as $width) {
+            $this->assertFileDoesNotExist(public_path("products/sizes/{$width}/qoder-sizes.webp"));
+        }
     }
 
     public function test_removing_a_committed_image_deletes_the_file_nothing_else_uses(): void

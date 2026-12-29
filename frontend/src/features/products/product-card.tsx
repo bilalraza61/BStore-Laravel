@@ -34,10 +34,12 @@ const accentOf = (slug: string) => {
 type Props = {
   product: ProductCardData
   index?: number
+  /** Set for the cards at the top of a page, whose pictures should not wait. */
+  priority?: boolean
   onAdd?: (product: ProductCardData) => void
 }
 
-export function ProductCard({ product, onAdd }: Props) {
+export function ProductCard({ product, priority, onAdd }: Props) {
   const { color, tint, icon: Icon } = accentOf(product.categorySlug)
   const { has, toggle } = useWishlist()
   const saved = has(product.id)
@@ -57,6 +59,9 @@ export function ProductCard({ product, onAdd }: Props) {
             <RemoteImage
               src={product.imageUrl ? [product.imageUrl] : (product.imageSources ?? [])}
               alt={product.name}
+              // The drawn picture, without the padding around it.
+              sizes="(min-width: 1024px) 252px, calc(45vw - 54px)"
+              priority={priority}
               className="size-full object-contain p-6 drop-shadow-[0_16px_18px_rgba(15,23,42,0.2)] transition duration-500 ease-out group-hover:scale-105"
               fallback={
                 <div className="relative grid size-24 place-items-center rounded-3xl border border-white/40 bg-surface/70 shadow-[var(--shadow-md)] backdrop-blur">

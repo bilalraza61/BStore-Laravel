@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ShoppingBag, Truck, RotateCcw, Headphones } from 'lucide-react'
+import { usePageMeta } from '../../hooks/use-page-meta'
 import { useSiteName } from './use-site-name'
 
 const VALUES = [
@@ -14,6 +15,10 @@ const VALUES = [
  */
 export function AboutPage() {
   const siteName = useSiteName()
+  usePageMeta(
+    `About us | ${siteName}`,
+    `${siteName} is a one-stop marketplace for electronics, home goods, fashion and more, stocked and shipped by our own team with 7-day returns.`,
+  )
 
   return (
     <section className="container-page max-w-4xl py-8 sm:py-12">

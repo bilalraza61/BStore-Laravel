@@ -1,0 +1,263 @@
+{
+  "tool": "sitesweep noise",
+  "schema": 2,
+  "origin": "http://localhost:4173",
+  "config": "sitesweep.config.mjs",
+  "method": "Per device and metric: |a - b| between every pair of runs on the same page; [p75, p95] of those differences (nearest rank). null where fewer than 5 differences could be taken. With 3+ runs, a value far from the other runs of the same page (which agree closely) is set aside as an outlier and listed in `outliers`, unless a metric has them on more than a fifth of its pages.",
+  "pageList": [
+    "/about-us",
+    "/contacts",
+    "/products",
+    "/products/instant-cam",
+    "/"
+  ],
+  "byDevice": {
+    "mobile": {
+      "measuredAt": "2026-12-29T00:21:44.257Z",
+      "runs": 3,
+      "pages": 5,
+      "noise": {
+        "lcp": [
+          87,
+          497
+        ],
+        "fcp": [
+          17,
+          20
+        ],
+        "tbt": [
+          8,
+          49
+        ],
+        "si": [
+          17,
+          20
+        ],
+        "clsLab": [
+          0.001,
+          0.007
+        ],
+        "perf": [
+          1,
+          4
+        ],
+        "a11y": [
+          0,
+          0
+        ],
+        "bp": [
+          0,
+          0
+        ],
+        "seo": [
+          0,
+          0
+        ],
+        "inp": [
+          16,
+          24
+        ],
+        "cls": [
+          0,
+          0
+        ],
+        "ttfb": [
+          12,
+          18
+        ]
+      },
+      "pairs": {
+        "lcp": 15,
+        "fcp": 15,
+        "tbt": 15,
+        "si": 15,
+        "clsLab": 15,
+        "perf": 15,
+        "a11y": 15,
+        "bp": 15,
+        "seo": 15,
+        "inp": 15,
+        "cls": 15,
+        "ttfb": 15
+      },
+      "outliers": [],
+      "unstable": []
+    },
+    "tablet": {
+      "measuredAt": "2026-12-29T00:21:44.260Z",
+      "runs": 3,
+      "pages": 5,
+      "noise": {
+        "lcp": [
+          240,
+          1259
+        ],
+        "fcp": [
+          17,
+          200
+        ],
+        "tbt": [
+          7,
+          13
+        ],
+        "si": [
+          64,
+          200
+        ],
+        "clsLab": [
+          0,
+          0.004
+        ],
+        "perf": [
+          2,
+          8
+        ],
+        "a11y": [
+          0,
+          0
+        ],
+        "bp": [
+          0,
+          0
+        ],
+        "seo": [
+          0,
+          0
+        ],
+        "inp": [
+          16,
+          16
+        ],
+        "cls": [
+          0,
+          0
+        ],
+        "ttfb": [
+          1,
+          2
+        ]
+      },
+      "pairs": {
+        "lcp": 15,
+        "fcp": 15,
+        "tbt": 15,
+        "si": 15,
+        "clsLab": 15,
+        "perf": 15,
+        "a11y": 15,
+        "bp": 15,
+        "seo": 15,
+        "inp": 15,
+        "cls": 15,
+        "ttfb": 15
+      },
+      "outliers": [],
+      "unstable": []
+    },
+    "desktop": {
+      "measuredAt": "2026-12-29T00:21:44.261Z",
+      "runs": 3,
+      "pages": 5,
+      "noise": {
+        "lcp": [
+          70,
+          110
+        ],
+        "fcp": [
+          16,
+          28
+        ],
+        "tbt": [
+          0,
+          0
+        ],
+        "si": [
+          16,
+          25
+        ],
+        "clsLab": [
+          0,
+          0.004
+        ],
+        "perf": [
+          1,
+          1
+        ],
+        "a11y": [
+          0,
+          0
+        ],
+        "bp": [
+          0,
+          0
+        ],
+        "seo": [
+          0,
+          0
+        ],
+        "inp": [
+          8,
+          16
+        ],
+        "cls": [
+          0,
+          0.004
+        ],
+        "ttfb": [
+          1,
+          2
+        ]
+      },
+      "pairs": {
+        "lcp": 13,
+        "fcp": 15,
+        "tbt": 15,
+        "si": 13,
+        "clsLab": 15,
+        "perf": 15,
+        "a11y": 15,
+        "bp": 15,
+        "seo": 15,
+        "inp": 15,
+        "cls": 15,
+        "ttfb": 13
+      },
+      "outliers": [
+        {
+          "metric": "lcp",
+          "page": "/about-us",
+          "device": "desktop",
+          "run": 1,
+          "value": 601,
+          "others": [
+            919,
+            854
+          ]
+        },
+        {
+          "metric": "si",
+          "page": "/",
+          "device": "desktop",
+          "run": 2,
+          "value": 986,
+          "others": [
+            717,
+            709
+          ]
+        },
+        {
+          "metric": "ttfb",
+          "page": "/",
+          "device": "desktop",
+          "run": 1,
+          "value": 229,
+          "others": [
+            5,
+            5
+          ]
+        }
+      ],
+      "unstable": []
+    }
+  }
+}

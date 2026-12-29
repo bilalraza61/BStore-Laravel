@@ -31,6 +31,17 @@ final class CommittedImage
     private const QUALITY = 85;
 
     /**
+     * Widths of the smaller copies of each product picture, so a phone does not download
+     * the full-size file for a small card. The storefront lists the same widths in
+     * COPY_WIDTHS (frontend/src/features/products/images.ts).
+     *
+     * @var list<int>
+     */
+    public const WIDTHS = [320, 480, 640, 960];
+
+    private const COPY_QUALITY = 75;
+
+    /**
      * Write `<directory>/<stem>.webp` under the public directory.
      *
      * Returns the root-relative path product_image_url() serves, or null when the
@@ -52,7 +63,15 @@ final class CommittedImage
         if ($webp !== null) {
             $path = $directory . '/' . $stem . '.webp';
 
-            return $disk->put($path, $webp) ? '/' . $path : null;
+            if (! $disk->put($path, $webp)) {
+                return null;
+            }
+
+            if ($directory === 'products') {
+                self::writeCopies('/' . $path);
+            }
+
+            return '/' . $path;
         }
 
         $path = $directory . '/' . $stem . '.' . self::fallbackExtension($file);
@@ -75,7 +94,68 @@ final class CommittedImage
      */
     public static function delete(string $rootRelativePath): void
     {
-        Storage::disk('committed')->delete(ltrim($rootRelativePath, '/'));
+        $path = ltrim($rootRelativePath, '/');
+
+        Storage::disk('committed')->delete([
+            $path,
+            ...array_map(fn(int $width) => self::copyPath($path, $width), self::WIDTHS),
+        ]);
+    }
+
+    /**
+     * Write the smaller copies of a stored product picture, replacing older ones. A
+     * picture that is already smaller than a copy is kept at its own size there, so every
+     * width the storefront can ask for exists. False when the picture cannot be read.
+     */
+    public static function writeCopies(string $rootRelativePath): bool
+    {
+        $disk = Storage::disk('committed');
+        $path = ltrim($rootRelativePath, '/');
+        $bytes = $disk->exists($path) ? (string) $disk->get($path) : '';
+        $image = $bytes === '' ? false : @imagecreatefromstring($bytes);
+
+        if (! $image instanceof GdImage) {
+            return false;
+        }
+
+        $image = self::promoteToTruecolor($image);
+
+        foreach (self::WIDTHS as $width) {
+            $scale = min(1, $width / imagesx($image));
+            $copy = self::encode($scale < 1 ? self::resize($image, $scale) : $image, self::COPY_QUALITY);
+
+            // Re-encoding can come out larger than the original; the smaller file wins.
+            if ($copy === null || strlen($copy) >= strlen($bytes)) {
+                $copy = $bytes;
+            }
+
+            if (! $disk->put(self::copyPath($path, $width), $copy)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /**
+     * products/x.webp at width 320 is products/sizes/320/x.webp.
+     */
+    private static function copyPath(string $path, int $width): string
+    {
+        return dirname($path) . '/sizes/' . $width . '/' . basename($path);
+    }
+
+    /**
+     * A number that changes when a committed picture is replaced, or null when the path
+     * is not one. The storefront adds it to the address so browsers can keep the file.
+     */
+    public static function version(?string $rootRelativePath): ?int
+    {
+        if ($rootRelativePath === null || ! str_starts_with($rootRelativePath, '/')) {
+            return null;
+        }
+
+        return @filemtime(Storage::disk('committed')->path(ltrim($rootRelativePath, '/'))) ?: null;
     }
 
     /**
@@ -113,14 +193,18 @@ final class CommittedImage
             return null;
         }
 
-        $image = self::downscale(self::promoteToTruecolor($source));
+        return self::encode(self::downscale(self::promoteToTruecolor($source)), self::QUALITY);
+    }
+
+    private static function encode(GdImage $image, int $quality): ?string
+    {
         imagesavealpha($image, true);
 
         ob_start();
         // Suppressed on purpose. GD reports some inputs it cannot write with a warning
         // while still returning true, and an uncaught warning becomes a 500 page here
         // instead of the copy-through fallback the caller depends on.
-        $written = @imagewebp($image, null, self::QUALITY);
+        $written = @imagewebp($image, null, $quality);
         $bytes = (string) ob_get_clean();
 
         // No imagedestroy(): GdImage is reference counted since PHP 8.0 and the call is
@@ -149,14 +233,15 @@ final class CommittedImage
 
     private static function downscale(GdImage $image): GdImage
     {
+        $scale = min(1, self::MAX_EDGE / max(imagesx($image), imagesy($image)));
+
+        return $scale >= 1 ? $image : self::resize($image, $scale);
+    }
+
+    private static function resize(GdImage $image, float $scale): GdImage
+    {
         $width = imagesx($image);
         $height = imagesy($image);
-        $scale = min(1, self::MAX_EDGE / max($width, $height));
-
-        if ($scale >= 1) {
-            return $image;
-        }
-
         $target = imagecreatetruecolor(max(1, (int) round($width * $scale)), max(1, (int) round($height * $scale)));
 
         // Blend off and alpha saved, or transparent pixels would be filled in black.

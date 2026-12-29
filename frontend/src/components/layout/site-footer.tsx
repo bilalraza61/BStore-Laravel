@@ -190,7 +190,7 @@ export function SiteFooter() {
       <div className="relative border-t border-white/10">
         <div className="container-page flex flex-col items-start gap-4 py-6 sm:flex-row sm:items-center sm:justify-between">
           <p className="text-xs leading-6 text-white/45">
-            © {year} {siteName}. All rights reserved.
+            © <span suppressHydrationWarning>{year}</span> {siteName}. All rights reserved.
             <span aria-hidden className="mx-1.5 text-white/20">·</span>
             Everything you need, from one trusted marketplace.
           </p>

@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api/client'
+import { savedResponse } from '../../lib/page-data'
+import { savedNames } from '../products/saved-names'
 import type { ApiList, Category } from '../../types/api'
 
 /**
@@ -9,9 +11,9 @@ import type { ApiList, Category } from '../../types/api'
  */
 let cache: Promise<Category[]> | null = null
 
-function load(): Promise<Category[]> {
+export function loadCategories(): Promise<Category[]> {
   if (!cache) {
-    cache = api<ApiList<Category>>('/categories')
+    cache = api<ApiList<Category>>('/categories', { cart: false })
       .then((response) => response.data)
       .catch(() => {
         cache = null
@@ -22,14 +24,15 @@ function load(): Promise<Category[]> {
 }
 
 export function useCategories(): { categories: Category[]; loading: boolean } {
-  const [categories, setCategories] = useState<Category[]>([])
-  const [loading, setLoading] = useState(true)
+  const [categories, setCategories] = useState<Category[]>(() => savedResponse(savedNames.categories) ?? [])
+  const [loading, setLoading] = useState(() => savedResponse(savedNames.categories) === null)
 
   useEffect(() => {
     let active = true
-    void load().then((value) => {
+    void loadCategories().then((value) => {
       if (!active) return
-      setCategories(value)
+      // An empty list is also what a failed request gives, so it never replaces a real one.
+      setCategories((current) => (value.length > 0 ? value : current))
       setLoading(false)
     })
     return () => {

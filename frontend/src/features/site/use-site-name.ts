@@ -1,5 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/api/client'
+import { savedResponse } from '../../lib/page-data'
+import { savedNames } from '../products/saved-names'
 
 const FALLBACK = 'Marketplace'
 const STORAGE_KEY = 'sm_site_name'
@@ -9,13 +11,15 @@ let pending: Promise<string> | null = null
 
 /** Last name we managed to load, so a reload paints the brand without a flash. */
 function initialName(): string {
+  const saved = savedResponse<string>(savedNames.site)
+  if (saved) return saved
   if (typeof window === 'undefined') return FALLBACK
   return window.localStorage.getItem(STORAGE_KEY) ?? FALLBACK
 }
 
 function loadSiteName(): Promise<string> {
   if (!pending) {
-    pending = api<{ data: { name: string } }>('/site')
+    pending = api<{ data: { name: string } }>('/site', { cart: false })
       .then((response) => {
         const name = response.data.name || FALLBACK
         if (typeof window !== 'undefined') window.localStorage.setItem(STORAGE_KEY, name)

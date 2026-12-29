@@ -80,6 +80,8 @@ export async function openFirstCardFromGrid(page: Page): Promise<string> {
   // wraps inside the button label.
   await card.getByRole('button', { name: /^Add .* to cart$/ }).click()
   await expect(page).toHaveURL(/\/products\//)
+  // The list has an h1 of its own, so wait until it is gone before reading the product's.
+  await expect(page.locator('#products')).toHaveCount(0)
 
   let title = await readProductTitle(page)
   if (!title && (await recoverFromThrottle(page))) title = await readProductTitle(page)

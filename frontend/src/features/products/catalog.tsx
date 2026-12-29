@@ -7,10 +7,12 @@ import { CATEGORIES } from '../home/data'
 import { CategoryBreadcrumb } from '../categories/breadcrumb'
 import { findCategory } from '../categories/breadcrumb-utils'
 import { CategoryTiles } from '../categories/category-tiles'
-import { fetchBrands, fetchCategories, fetchProducts } from './api'
+import { loadCategories } from '../categories/use-categories'
+import { fetchBrands, fetchProducts } from './api'
+import { PER_PAGE, savedNames } from './saved-names'
 import { ProductCard, type ProductCardData } from './product-card'
 import { Pager } from '../../components/ui/pager'
-import { productImageSources } from './images'
+import { productImageSources, productImageUrl } from './images'
 import type { ApiList, Brand, Category } from '../../types/api'
 
 const SORTS = [
@@ -19,8 +21,6 @@ const SORTS = [
   { value: 'price_desc', label: 'Highest price' },
   { value: 'name', label: 'Alphabetical' },
 ]
-
-const PER_PAGE = 12
 
 function GridSkeleton() {
   return (
@@ -35,10 +35,14 @@ function GridSkeleton() {
   )
 }
 
-export function Catalog() {
+/**
+ * `priorityCards`: how many cards are on screen first, so their pictures load straight away.
+ * `hasTitle`: the list is the main content, so its name is the h1 of the page.
+ */
+export function Catalog({ priorityCards = 0, hasTitle = true }: { priorityCards?: number; hasTitle?: boolean }) {
   const [params, setParams] = useSearchParams()
   const navigate = useNavigate()
-  const categories = useAsync((signal) => fetchCategories(signal), 'catalog-categories')
+  const categories = useAsync(() => loadCategories().then((data) => ({ data })), 'catalog-categories')
   const categoryOptions = (categories.data?.data ?? []).map((item) => ({
     ...item,
     icon: CATEGORIES.find((known) => known.slug === item.slug)?.icon ?? ShoppingBag,
@@ -73,7 +77,7 @@ export function Catalog() {
     page,
   }
 
-  const products = useAsync((signal) => fetchProducts(query, signal), JSON.stringify(query))
+  const products = useAsync((signal) => fetchProducts(query, signal), JSON.stringify(query), savedNames.products(query))
 
   const items: ProductCardData[] = (products.data?.data ?? []).map((product) => ({
     id: product.id,
@@ -84,7 +88,7 @@ export function Catalog() {
     brandName: product.brand?.name,
     price: product.price_from ?? null,
     imageSources: [
-      ...(product.images?.length ? [(product.images.find((image) => image.is_primary) ?? product.images[0]).path] : []),
+      ...(product.images?.length ? [productImageUrl(product.images.find((image) => image.is_primary) ?? product.images[0])] : []),
       ...productImageSources(product.name, product.category?.slug ?? '', product.id),
     ],
   }))
@@ -117,7 +121,7 @@ export function Catalog() {
     const cover = product.images?.find((item) => item.is_primary) ?? product.images?.[0]
     if (!cover) continue
     const slug = product.category?.slug
-    if (slug && !imageByCategory.has(slug)) imageByCategory.set(slug, cover.path)
+    if (slug && !imageByCategory.has(slug)) imageByCategory.set(slug, productImageUrl(cover))
   }
   // A tile prefers its own admin-uploaded category image, then a product photo from
   // that category, then a sibling's photo (and the parent pool) — so a top-level
@@ -156,6 +160,11 @@ export function Catalog() {
 
   return (
     <section id="products" className="container-page py-12 sm:py-16">
+      {hasTitle ? (
+        <h1 className="sr-only">
+          {brandName || activeNode?.name || (search ? `Search results for ${search}` : category || brand ? 'Products' : 'All products')}
+        </h1>
+      ) : null}
       {category || brand ? (
         <div className="mb-5">
           <CategoryBreadcrumb
@@ -245,9 +254,10 @@ export function Catalog() {
         </div>
       ) : (
         <>
+          <h2 className="sr-only">Products</h2>
           <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
             {items.map((product, index) => (
-              <ProductCard key={product.id} product={product} index={index} onAdd={onAddToCart} />
+              <ProductCard key={product.id} product={product} index={index} priority={index < priorityCards} onAdd={onAddToCart} />
             ))}
           </div>
 

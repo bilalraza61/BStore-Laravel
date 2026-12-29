@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Support\CommittedImage;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -42,6 +43,7 @@ class ProductResource extends JsonResource
                 // before the media change, a full URL. The storefront renders this value
                 // straight into an <img src> from its own origin, so it needs the URL.
                 'path' => product_image_url($image->path),
+                'version' => CommittedImage::version($image->path),
                 'alt' => $image->alt,
                 'sort_order' => $image->sort_order,
                 'is_primary' => $image->is_primary,

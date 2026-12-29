@@ -155,6 +155,10 @@ ships no product images, and the demo banner and category-tile URLs are built ag
 origin. See
 [backend/README.md](backend/README.md#where-media-lives).
 
+Each product picture also has smaller copies in `backend/public/products/sizes/`, so phones do not
+download the full-size file. Panel uploads get theirs automatically; after adding a picture to the
+folder by hand, run `php artisan images:sizes`.
+
 ### 2. Frontend
 
 ```bash
@@ -199,6 +203,7 @@ before seeding.
 | `backend/.env` | `FRONTEND_URLS` | Allowed CORS origins, comma-separated |
 | `backend/.env` | `DB_CONNECTION` | `sqlite` (default) or `mysql` |
 | `frontend/.env` | `VITE_API_BASE_URL` | API base URL, includes `/api/v1` |
+| `frontend/.env` | `VITE_SITE_URL` | Optional. The public address of the shop, used for canonical links in the saved pages |
 
 Never place secrets in `VITE_*` variables, and never commit `.env` files to the repository.
 
@@ -244,7 +249,7 @@ composer test            # or: php artisan test
 cd frontend
 npm run test            # Node.js 22.8+
 npm run lint
-npm run build            # tsc -b && vite build
+npm run build            # type check, vite build, then save the public pages as HTML
 
 # Browser journeys, still in frontend/ (Chromium). The backend must already be running:
 # cd ../backend && ./serve.ps1, then come back here.
@@ -263,6 +268,10 @@ The Playwright suite drives four shopper journeys across three device profiles a
 - 🧪 **The current payment gateway is a sandbox** (`SandboxGateway`): it is only bound in the `local` and `testing` environments, it always succeeds and it **moves no money**. For a real deployment, swap it with a new implementation of `App\Contracts\PaymentGateway`.
 - Authorization and validation always run on the backend; the frontend only shapes the user experience.
 - Login and register routes are rate-limited, and reaching another user's order or payment returns `404`.
+- **Pre-rendered pages:** `npm run build` saves Home, All products, About, Contact and every product as HTML with its text inside, so crawlers that do not run JavaScript can read them.
+  - Start the backend before building. Without it this step is skipped with a warning, and the site still works.
+  - The saved HTML keeps the prices and stock of the build. Visitors get current values when React loads; build again to refresh the HTML or to add new products to it.
+  - The web server must look for the `.html` file first, for example in nginx: `try_files $uri $uri.html /index.html;`.
 - Before deploying: set `APP_DEBUG=false`, point `FRONTEND_URLS` at the real domain, and drop the development seed accounts.
 
 ## 🗺️ Roadmap

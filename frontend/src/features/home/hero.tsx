@@ -35,6 +35,7 @@ export function Hero() {
                   <RemoteImage
                     src={category.image}
                     alt={category.name}
+                    sizes="96px"
                     className="size-full object-contain drop-shadow-[0_8px_10px_rgba(15,23,42,0.25)] transition duration-300 group-hover:-translate-y-1 group-hover:scale-110"
                     fallback={<category.icon className={`size-7 ${category.tint}`} />}
                   />

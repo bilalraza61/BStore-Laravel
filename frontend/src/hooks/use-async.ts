@@ -1,12 +1,17 @@
 import { useEffect, useState } from 'react'
 import { ApiError } from '../lib/api/client'
+import { savedResponse } from '../lib/page-data'
 
 type Result<T> = { key: string; data: T | null; error: string | null }
 
-export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, key = '') {
+/** `saved` names the answer a pre-rendered page may already hold; it is shown while the current one loads. */
+export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, key = '', saved?: string) {
   const [attempt, setAttempt] = useState(0)
   const requestKey = `${key}#${attempt}`
-  const [result, setResult] = useState<Result<T> | null>(null)
+  const [result, setResult] = useState<Result<T> | null>(() => {
+    const data = savedResponse<T>(saved)
+    return data === null ? null : { key: requestKey, data, error: null }
+  })
 
   useEffect(() => {
     const controller = new AbortController()
@@ -17,7 +22,13 @@ export function useAsync<T>(load: (signal: AbortSignal) => Promise<T>, key = '')
       .catch((error: unknown) => {
         if (controller.signal.aborted) return
         const message = error instanceof ApiError ? error.message : 'Unexpected error.'
-        setResult({ key: requestKey, data: null, error: message })
+        // A saved answer stays on screen when the server is unreachable, but not when it says no.
+        const refused = error instanceof ApiError && error.status >= 400 && error.status < 500 && error.status !== 429
+        setResult((previous) =>
+          !refused && previous?.key === requestKey && previous.data !== null
+            ? previous
+            : { key: requestKey, data: null, error: message },
+        )
       })
     return () => controller.abort()
     // eslint-disable-next-line react-hooks/exhaustive-deps

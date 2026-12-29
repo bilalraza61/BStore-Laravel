@@ -4,14 +4,17 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 import { ApiError } from '../../lib/api/client'
 import { useCart } from '../cart/cart-context'
 import { useAsync } from '../../hooks/use-async'
+import { usePageMeta } from '../../hooks/use-page-meta'
+import { useSiteName } from '../site/use-site-name'
 import { formatNumber, formatPrice } from '../../lib/format'
 import { RemoteImage } from '../../components/ui/remote-image'
 import type { ProductImage, ProductVariant } from '../../types/api'
 import { useCategories } from '../categories/use-categories'
 import { CategoryBreadcrumb } from '../categories/breadcrumb'
 import { fetchProduct, fetchRecommendations } from './api'
-import { productImageSources } from './images'
+import { productImageSources, productImageUrl } from './images'
 import { ProductCard } from './product-card'
+import { savedNames } from './saved-names'
 
 function isColorAttribute(attribute: { slug: string; name: string }) {
   return attribute.slug === 'color' || /^colou?r$/i.test(attribute.name)
@@ -58,9 +61,10 @@ function ProductDetail({ slug }: { slug: string }) {
   const [inventoryId, setInventoryId] = useState<number | null>(null)
   const [error, setError] = useState<string | null>(null)
 
-  const product = useAsync((signal) => fetchProduct(slug, signal), slug)
+  const product = useAsync((signal) => fetchProduct(slug, signal), slug, savedNames.product(slug))
   const related = useAsync((signal) => fetchRecommendations(slug, signal), slug)
   const { categories } = useCategories()
+  const siteName = useSiteName()
   const relatedItems = related.data?.data ?? []
   const detail = product.data?.data ?? null
   // Inventory offers sit under each variant; the cheapest buyable offer is selected.
@@ -78,18 +82,27 @@ function ProductDetail({ slug }: { slug: string }) {
 
   const imageSources = detail
     ? [
-        ...(image ? [image.path] : []),
+        ...(image ? [productImageUrl(image)] : []),
         ...productImageSources(detail.name, detail.category?.slug ?? '', detail.id),
       ]
     : []
   const price = selected?.effective_price ?? detail?.price_from ?? null
+  usePageMeta(
+    detail ? `${detail.name} | ${siteName}` : undefined,
+    detail
+      ? `Buy ${detail.name}${price === null ? '' : ` for ${formatPrice(price)}`} at ${siteName}. ${detail.description ?? ''}`
+      : undefined,
+  )
 
   if (product.loading) {
     return (
-      <section className="container-page py-8" aria-busy="true">
-        <div className="skeleton mb-6 h-4 w-40" />
-        <div className="grid gap-8 md:grid-cols-2">
-          <div className="skeleton aspect-square w-full rounded-3xl" />
+      // At least a screen tall, like the real page: a shorter placeholder shows the footer
+      // first and then pushes it away when the product arrives. The key stops React from
+      // reusing these boxes for the real content, which the browser counts as movement.
+      <section key="loading" className="container-page min-h-screen py-5 sm:py-8" aria-busy="true">
+        <div className="skeleton mb-4 h-4 w-40 sm:mb-6" />
+        <div className="grid gap-5 sm:gap-8 md:grid-cols-2 md:items-start">
+          <div className="skeleton mx-auto aspect-square w-full max-w-sm rounded-3xl md:max-w-none" />
           <div className="space-y-4">
             <div className="skeleton h-8 w-3/4" />
             <div className="skeleton h-4 w-1/3" />
@@ -130,6 +143,8 @@ function ProductDetail({ slug }: { slug: string }) {
           <RemoteImage
             src={imageSources}
             alt={image?.alt ?? detail.name}
+            sizes="(min-width: 768px) calc(45vw - 64px), min(calc(100vw - 72px), 344px)"
+            priority
             className="size-full object-contain p-5 drop-shadow-[0_24px_28px_rgba(15,23,42,0.25)] sm:p-8"
             fallback={<PackageSearch className="size-16 text-fg-subtle" />}
           />
@@ -302,6 +317,18 @@ function ProductDetail({ slug }: { slug: string }) {
         </div>
       </div>
 
+      {/* Keeps the footer where it will end up while the recommendations load. */}
+      {related.loading && relatedItems.length === 0 ? (
+        <div className="mt-10 sm:mt-12" aria-hidden>
+          <div className="skeleton mb-4 h-7 w-56" />
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 md:grid-cols-4">
+            {Array.from({ length: 4 }, (_, index) => (
+              <div key={index} className="skeleton h-80 rounded-2xl" />
+            ))}
+          </div>
+        </div>
+      ) : null}
+
       {relatedItems.length > 0 && (
         <div className="mt-10 sm:mt-12">
           <h2 className="mb-4 text-lg font-black text-fg">Similar recommendations</h2>
@@ -320,7 +347,7 @@ function ProductDetail({ slug }: { slug: string }) {
                   price: item.price_from ?? null,
                   imageSources: [
                     ...(item.images?.length
-                      ? [(item.images.find((img) => img.is_primary) ?? item.images[0]).path]
+                      ? [productImageUrl(item.images.find((img) => img.is_primary) ?? item.images[0])]
                       : []),
                     ...productImageSources(item.name, item.category?.slug ?? '', item.id),
                   ],

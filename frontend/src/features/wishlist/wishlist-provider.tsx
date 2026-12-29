@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useIsPrerendered } from '../../lib/page-data'
 import type { ProductCardData } from '../products/product-card'
 import { WishlistContext } from './wishlist-context'
 
@@ -16,15 +17,17 @@ function readStored(): ProductCardData[] {
 }
 
 export function WishlistProvider({ children }: { children: ReactNode }) {
-  const [items, setItems] = useState<ProductCardData[]>(readStored)
+  const [stored, setItems] = useState<ProductCardData[]>(readStored)
+  const prerendered = useIsPrerendered()
+  const items = useMemo(() => (prerendered ? [] : stored), [prerendered, stored])
 
   useEffect(() => {
     try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(items))
+      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(stored))
     } catch {
       /* storage full or unavailable; the in-memory list still works */
     }
-  }, [items])
+  }, [stored])
 
   const has = useCallback((id: number) => items.some((item) => item.id === id), [items])
 
