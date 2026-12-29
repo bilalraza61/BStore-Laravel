@@ -37,9 +37,13 @@ type Props = {
   /** Set for the cards at the top of a page, whose pictures should not wait. */
   priority?: boolean
   onAdd?: (product: ProductCardData) => void
+  /** How wide the picture is drawn, without the padding around it, when the grid is not the catalog's. */
+  imageSizes?: string
 }
 
-export function ProductCard({ product, priority, onAdd }: Props) {
+const CATALOG_SIZES = '(min-width: 1216px) 232px, (min-width: 1024px) calc(25vw - 72px), calc(45vw - 54px)'
+
+export function ProductCard({ product, priority, onAdd, imageSizes = CATALOG_SIZES }: Props) {
   const { color, tint, icon: Icon } = accentOf(product.categorySlug)
   const { has, toggle } = useWishlist()
   const saved = has(product.id)
@@ -59,8 +63,7 @@ export function ProductCard({ product, priority, onAdd }: Props) {
             <RemoteImage
               src={product.imageUrl ? [product.imageUrl] : (product.imageSources ?? [])}
               alt={product.name}
-              // The drawn picture, without the padding around it.
-              sizes="(min-width: 1024px) 252px, calc(45vw - 54px)"
+              sizes={imageSizes}
               priority={priority}
               className="size-full object-contain p-6 drop-shadow-[0_16px_18px_rgba(15,23,42,0.2)] transition duration-500 ease-out group-hover:scale-105"
               fallback={

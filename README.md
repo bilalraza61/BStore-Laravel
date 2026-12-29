@@ -271,6 +271,7 @@ The Playwright suite drives four shopper journeys across three device profiles a
 - **Pre-rendered pages:** `npm run build` saves Home, All products, About, Contact and every product as HTML with its text inside, so crawlers that do not run JavaScript can read them.
   - Start the backend before building. Without it this step is skipped with a warning, and the site still works.
   - The saved HTML keeps the prices and stock of the build. Visitors get current values when React loads; build again to refresh the HTML or to add new products to it.
+  - A saved page holds its own styles, and starts loading the JavaScript once its main picture is shown (or at the first tap or key press, and after 2.5 seconds at the latest). Links work before that; buttons work after it.
   - The web server must look for the `.html` file first, for example in nginx: `try_files $uri $uri.html /index.html;`.
 - Before deploying: set `APP_DEBUG=false`, point `FRONTEND_URLS` at the real domain, and drop the development seed accounts.
 

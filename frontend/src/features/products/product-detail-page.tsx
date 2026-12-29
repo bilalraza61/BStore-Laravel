@@ -143,7 +143,7 @@ function ProductDetail({ slug }: { slug: string }) {
           <RemoteImage
             src={imageSources}
             alt={image?.alt ?? detail.name}
-            sizes="(min-width: 768px) calc(45vw - 64px), min(calc(100vw - 72px), 344px)"
+            sizes="(min-width: 1216px) 504px, (min-width: 768px) calc(50vw - 104px), min(calc(100vw - 72px), 344px)"
             priority
             className="size-full object-contain p-5 drop-shadow-[0_24px_28px_rgba(15,23,42,0.25)] sm:p-8"
             fallback={<PackageSearch className="size-16 text-fg-subtle" />}
@@ -337,6 +337,8 @@ function ProductDetail({ slug }: { slug: string }) {
               <ProductCard
                 key={item.id}
                 index={index}
+                // Four in a row from 768 pixels, where the catalog still shows two.
+                imageSizes="(min-width: 1216px) 232px, (min-width: 768px) calc(25vw - 74px), calc(45vw - 54px)"
                 product={{
                   id: item.id,
                   slug: item.slug,

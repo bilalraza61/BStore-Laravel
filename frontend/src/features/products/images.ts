@@ -16,7 +16,7 @@ export const productImageUrl = (image: ProductImage) =>
   image.version ? `${image.path}?v=${image.version}` : image.path
 
 /** Widths of the smaller copies the backend keeps in products/sizes/<width>/ (CommittedImage::WIDTHS). */
-const COPY_WIDTHS = [320, 480, 640, 960]
+const COPY_WIDTHS = [320, 400, 480, 640, 960]
 
 /** srcset for a picture in the backend's products folder, or undefined for any other address. */
 export const imageSrcSet = (src: string): string | undefined => {
@@ -35,7 +35,11 @@ export const imageSrcSet = (src: string): string | undefined => {
   ].join(', ')
 }
 
-export const imagePath = (key: ProductImageKey) => `${mediaOrigin()}/products/${key}.webp`
+/** Set by vite.config.ts: changes when a picture in the backend's folder does. */
+declare const __PICTURES_VERSION__: string
+
+export const imagePath = (key: ProductImageKey) =>
+  `${mediaOrigin()}/products/${key}.webp${__PICTURES_VERSION__ ? `?v=${__PICTURES_VERSION__}` : ''}`
 
 export type ProductImageKey =
   | 'iphone'

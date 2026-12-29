@@ -37,9 +37,9 @@ final class CommittedImage
      *
      * @var list<int>
      */
-    public const WIDTHS = [320, 480, 640, 960];
+    public const WIDTHS = [320, 400, 480, 640, 960];
 
-    private const COPY_QUALITY = 75;
+    private const COPY_QUALITY = 60;
 
     /**
      * Write `<directory>/<stem>.webp` under the public directory.
